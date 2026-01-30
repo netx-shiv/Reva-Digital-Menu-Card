@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="home.png" type="image">
+<meta charset="UTF-8">
+<title>REVA TASTY FOOD & JUICY DRINKS - Menu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+:root{
+    --dark:#121212;
+    --soft-dark:#1f1f1f;
+    --accent:#2bbbad;
+    --bg-light:#f5f6f7;
+}
+
+body{
+    background:var(--bg-light);
+    font-family:'Segoe UI',sans-serif;
+}
+
+header{
+    background:linear-gradient(90deg,var(--dark),var(--soft-dark));
+    color:#fff;
+    padding:18px;
+    text-align:center;
+}
+
+.btn-back{
+    display:inline-block;
+    margin-bottom:20px;
+    border-radius:25px;
+    font-weight:600;
+    border:2px solid var(--accent);
+    color:var(--accent);
+    padding:6px 18px;
+    text-decoration:none;
+    transition:.3s;
+}
+.btn-back:hover{
+    background:var(--accent);
+    color:#fff;
+}
+
+.category-btns button{
+    border-radius:30px;
+    margin:6px;
+    padding:8px 22px;
+    font-weight:600;
+    background:#fff;
+    border:1.5px solid var(--accent);
+    color:var(--accent);
+}
+.category-btns button:hover{
+    background:var(--accent);
+    color:#fff;
+}
+
+.card{
+    border-radius:18px;
+    border:none;
+    background:#fff;
+    box-shadow:0 8px 18px rgba(0,0,0,.08);
+}
+
+.menu-desc{
+    font-size:14px;
+    color:#6c757d;
+}
+
+.price{
+    color:var(--accent);
+    font-weight:700;
+    font-size:17px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h3>REVA TASTY FOOD & JUICY DRINKS</h3>
+    <div class="container mt-2">
+        <a href="index.html" class="btn-back">⬅ Back</a>
+    </div>
+</header>
+
+<div class="container my-4">
+    <div id="categoryTabs" class="category-btns text-center mb-4"></div>
+    <div id="menuSection" class="row g-4"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const supabaseUrl = "https://ioxvbpthqdbodzrzoobk.supabase.co";
+const supabaseKey = "sb_publishable_N7JaJC0pBOqyl7cqHh8TYw_9YixTH1u";
+const supabase1 = supabase.createClient(supabaseUrl, supabaseKey);
+
+const SOUTH_INDIAN_CID = 8;
+
+let menuData = [];
+let southIndianPrice = [];
+
+/* LOAD ENABLED CATEGORIES */
+async function loadCategories(){
+    const { data } = await supabase1
+        .from("catagories")
+        .select("cid, cname")
+        .eq("enabled", true)
+        .order("cid");
+
+    const tabs = document.getElementById("categoryTabs");
+    tabs.innerHTML = "";
+
+    data.forEach(c=>{
+        tabs.innerHTML += `<button onclick="loadCategory(${c.cid})">${c.cname}</button>`;
+    });
+
+    if(data.length) loadCategory(data[0].cid);
+}
+
+/* LOAD ENABLED MENU */
+async function loadMenu(){
+    const { data } = await supabase1
+        .from("menu")
+        .select("mid, name, description, price, cid")
+        .eq("enabled", true);
+
+    menuData = data || [];
+}
+
+/* LOAD SOUTH INDIAN PRICE */
+async function loadSouthIndianPrice(){
+    const { data } = await supabase1
+        .from("south_indian_price")
+        .select("menu_id, price_oil, price_butter");
+
+    southIndianPrice = data || [];
+}
+
+/* CATEGORY CLICK */
+function loadCategory(cid){
+    if(cid === SOUTH_INDIAN_CID){
+        renderSouthIndianMenu();
+    }else{
+        renderNormalMenu(menuData.filter(i=>i.cid===cid));
+    }
+}
+
+/* NORMAL MENU */
+function renderNormalMenu(items){
+    const menu = document.getElementById("menuSection");
+    menu.innerHTML = "";
+
+    if(!items.length){
+        menu.innerHTML = `<p class="text-center text-muted">No items available</p>`;
+        return;
+    }
+
+    items.forEach(i=>{
+        menu.innerHTML += `
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <h5>${i.name}</h5>
+                ${i.description ? `<div class="menu-desc">${i.description}</div>` : ""}
+                <div class="price mt-2">₹${i.price}</div>
+            </div>
+        </div>`;
+    });
+}
+
+/* SOUTH INDIAN MENU (PRICE TABLE ONLY) */
+function renderSouthIndianMenu(){
+    const menu = document.getElementById("menuSection");
+    menu.innerHTML = "";
+
+    const items = menuData.filter(i=>i.cid===SOUTH_INDIAN_CID);
+    let visible = false;
+
+    items.forEach(item=>{
+        const price = southIndianPrice.find(p=>p.menu_id===item.mid);
+        if(!price) return;
+
+        visible = true;
+        menu.innerHTML += `
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <h5>${item.name}</h5>
+                ${item.description ? `<div class="menu-desc">${item.description}</div>` : ""}
+                <div class="price mt-2">Oil: ₹${price.price_oil}</div>
+                <div class="price">Butter: ₹${price.price_butter}</div>
+            </div>
+        </div>`;
+    });
+
+    if(!visible){
+        menu.innerHTML = `<p class="text-center text-muted">No items available</p>`;
+    }
+}
+
+/* INIT */
+(async()=>{
+    await loadCategories();
+    await loadMenu();
+    await loadSouthIndianPrice();
+})();
+</script>
+
+</body>
+</html>
